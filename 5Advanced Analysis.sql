@@ -30,22 +30,41 @@ ORDER BY TotalVal DESC;
 
 -- 3. Top 5 Cancel Reasons
 -- Cancelation reasons
-UPDATE bookings_dedup
-SET Reason_for_cancelling_by_Customer = 0
-WHERE Reason_for_cancelling_by_Customer IS NULL;
-SELECT DISTINCT Reason_for_cancelling_by_Customer
-FROM bookings_dedup
-WHERE Reason_for_cancelling_by_Customer is not null;
-
-SELECT TOP 5
-    [Reason_for_cancelling_by_Customer] AS CancelReason,
-    [Driver_Cancellation_Reason] as driverCancelation,
+SELECT 
+    'Customer' AS CancelType,
+    Reason_for_cancelling_by_Customer AS CancelReason,
     COUNT(*) AS NumberOfCancellations
 FROM bookings_dedup
-WHERE [Driver_Cancellation_Reason] IS NOT NULL
-    AND LTRIM(RTRIM([Driver_Cancellation_Reason])) <> ''
-GROUP BY [Driver_Cancellation_Reason] [Reason_for_cancelling_by_Customer], 
-ORDER BY COUNT(*) DESC;
+WHERE Booking_Status = 'Cancelled'
+  AND Reason_for_cancelling_by_Customer IS NOT NULL
+  AND LTRIM(RTRIM(Reason_for_cancelling_by_Customer)) <> ''
+GROUP BY Reason_for_cancelling_by_Customer
+
+UNION ALL
+
+SELECT 
+    'Driver' AS CancelType,
+    Driver_Cancellation_Reason AS CancelReason,
+    COUNT(*) AS NumberOfCancellations
+FROM bookings_dedup
+WHERE Booking_Status = 'Cancelled'
+  AND Driver_Cancellation_Reason IS NOT NULL
+  AND LTRIM(RTRIM(Driver_Cancellation_Reason)) <> ''
+GROUP BY Driver_Cancellation_Reason
+
+UNION ALL
+
+SELECT 
+    'Incomplete' AS CancelType,
+    Incomplete_Rides_Reason AS CancelReason,
+    COUNT(*) AS NumberOfCancellations
+FROM bookings_dedup
+WHERE Booking_Status = 'Incomplete'
+  AND Incomplete_Rides_Reason IS NOT NULL
+  AND LTRIM(RTRIM(Incomplete_Rides_Reason)) <> ''
+GROUP BY Incomplete_Rides_Reason
+
+ORDER BY NumberOfCancellations DESC;
 
 -- 4. Service Levels by Hour of Day
 SELECT TOP 4 
